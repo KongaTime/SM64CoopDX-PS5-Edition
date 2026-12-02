@@ -1187,14 +1187,14 @@ static void gfx_vk_start_frame(void) {
     pvkCmdSetScissor(f->cmd, 0, 1, &sc);
 }
 
-/* Screenshots for debugging: create /app0/shot.txt and the next frame is written to /app0/shot.bmp (half size). */
+/* Screenshots for debugging: create /app0/shot.txt and the next frame is written to /app0/shot.bmp. */
 #define SHOT_REQUEST "/app0/shot.txt"
 #define SHOT_FILE "/app0/shot.bmp"
 static VkBuffer s_shot_buf;
 static uint8_t *s_shot_map;
 
 static void shot_write(void) {
-    uint32_t w = s.extent.width / 2, h = s.extent.height / 2, row = (w * 3 + 3) & ~3u;
+    uint32_t w = s.extent.width, h = s.extent.height, row = (w * 3 + 3) & ~3u;
     uint8_t *out = malloc(54 + (size_t)row * h);
     if (!out) return;
     memset(out, 0, 54);
@@ -1203,10 +1203,10 @@ static void shot_write(void) {
     memcpy(out + 18, &w, 4); memcpy(out + 22, &h, 4); out[26] = 1; out[28] = 24;
     bool bgr = s.swap_format == VK_FORMAT_B8G8R8A8_UNORM || s.swap_format == VK_FORMAT_B8G8R8A8_SRGB;
     for (uint32_t y = 0; y < h; y++) {
-        const uint8_t *src = s_shot_map + (size_t)(y * 2) * s.extent.width * 4;
+        const uint8_t *src = s_shot_map + (size_t)y * s.extent.width * 4;
         uint8_t *dst = out + 54 + (size_t)(h - 1 - y) * row;   /* BMP rows go bottom-up */
         for (uint32_t x = 0; x < w; x++) {
-            const uint8_t *p = src + x * 8;
+            const uint8_t *p = src + x * 4;
             dst[x * 3 + 0] = bgr ? p[0] : p[2];
             dst[x * 3 + 1] = p[1];
             dst[x * 3 + 2] = bgr ? p[2] : p[0];

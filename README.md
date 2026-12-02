@@ -1,22 +1,95 @@
-![sm64coopdx Logo](textures/segment2/custom_coopdx_logo.rgba32.png)
+<p align="center">
+  <img src="docs/ps5/ps5-icon.png" alt="SM64CoopDX PS5 Edition home-screen icon" width="192">
+</p>
 
-sm64coopdx is an online multiplayer project for the Super Mario 64 PC port that synchronizes all entities and every level for multiple players. The project was started by the Coop Deluxe Team. The purpose is to actively maintain and improve, but also continue sm64ex-coop, created by djoslin0. More features, customization, and power to the Lua API allow modders and players to enjoy Super Mario 64 more than ever!
+# SM64CoopDX PS5 Edition
 
-Feel free to report bugs or contribute to the project.
+Play **Super Mario 64 Coop Deluxe** on a homebrew-enabled PS5. This is [sm64coopdx](https://github.com/coop-deluxe/sm64coopdx), the online multiplayer Super Mario 64 PC port, running natively on the PS5 at 60 fps. It has its own launcher, a built-in mod browser, DualSense controls and the PS5's on-screen keyboard, and you can play online with other PS5 and PC players.
 
-## Initial Goal (Accomplished)
-Create a mod for the PC port where multiple people can play together online.
+<p align="center">
+  <img src="docs/ps5/launcher.jpg" alt="The SM64CoopDX PS5 Edition launcher" width="720">
+</p>
 
-Unlike previous multiplayer projects, this one synchronizes enemies and events. This allows players to interact with the same world at the same time.
+## Install V1.0
 
-Interestingly enough though, the goal of the project has slowly evolved over time from simply just making a Super Mario 64 multiplayer mod to constantly maintaining and improving the project (notably the Lua API.)
+1. Download `SM64CoopDX.PS5.Edition.V1.0.zip` from [GitHub Releases](https://github.com/KongaTime/SM64CoopDX-PS5-Edition/releases/tag/v1.0).
+2. Extract the `PPSA99640` folder to `/data/homebrew/` on a PS5 set up to run homebrew. Register the title with ShadowMount+.
+3. Put your Super Mario 64 ROM in `PPSA99640/user/`.
+4. Open **SM64CoopDX** on the PS5 and choose **PLAY**.
 
-## Documentation
+The game reads its data from your ROM, the same as the PC version. It needs an unmodified **US** ROM in `.z64` format (MD5 `20b854b239203baf6c961b850a4a51a2`). The file can have any name. EU, JP and Shindou ROMs aren't supported.
 
-sm64coopdx is moddable via Lua, similar to Roblox and Garry's Mod's Lua APIs. To get started, click [here](docs/lua/lua.md) to see the Lua documentation. If you want to contribute to the repo, you can view the C documentation [here](docs/c/c.md).
+Saves, settings, the ROM and mods you install are kept in `PPSA99640/user/`. Updating the port never touches that folder.
 
-## Wiki
-The wiki is made using GitHub's wiki feature, you can go to the wiki tab or click [here](https://github.com/coop-deluxe/sm64coopdx/wiki).
+## Features
 
-## Community
-We have an official Discord server open to the public [here](https://discord.gg/TJVKHS4).
+- **Native PS5 build at 60 fps.** The game renders with Vulkan on the PS5's own GPU.
+- **Online co-op with PS5 and PC players.** Host or join CoopNet lobbies, or connect directly by IP on port 7777. PC players need sm64coopdx v1.5.1.
+- **Launcher.** Your first screen, with **PLAY**, **MODS** and **EXIT**.
+- **Mod browser.** Browse [mods.sm64coopdx.com](https://mods.sm64coopdx.com) on the console:
+  - Sort by recently updated, top rated, most downloaded or newest.
+  - Press Cross to download and install a mod. It's installed the same way as dropping it on the PC version.
+  - Mods hosted on GitHub are fetched from their latest release.
+  - Installed mods are remembered, and a newer version shows **Update**.
+  - Turn a mod on in **Host > Mods**.
+- **PS5 on-screen keyboard** for every text field: your name, lobby passwords, the join address and chat.
+- **DualSense controls.**
+
+## Screenshots
+
+Captured on a PS5.
+
+<p align="center">
+  <img src="docs/ps5/castle-grounds.jpg" alt="Playing as Kid Goku on the castle grounds" width="720">
+</p>
+<p align="center">
+  <img src="docs/ps5/mods.jpg" alt="The mod browser" width="720">
+</p>
+<p align="center">
+  <img src="docs/ps5/character-select.jpg" alt="Character Select, installed from the mod browser" width="720">
+</p>
+
+Character Select and Kid Goku were installed on the console with the mod browser.
+
+## Controls
+
+| Button | In game | In menus |
+| --- | --- | --- |
+| Left stick | Move | Move between items |
+| Right stick | Camera | |
+| Cross | Jump (A) | Select |
+| Circle | Punch / kick (B) | Back |
+| Square / Triangle | X / Y (used by some mods) | |
+| L2 or L3 | Crouch (Z) | |
+| R1 or R2 | Camera mode (R) | Next page in lists |
+| L1 | L | Previous page in lists |
+| D-pad | D-pad (emotes and mod menus) | Move between items |
+| Options | Pause (Start) | |
+| Touchpad click | Player list | |
+| R3 | Chat (opens the keyboard) | |
+
+## Playing online
+
+- **Your own lobby:** choose **PLAY**, then **Host**, and pick **CoopNet**. Friends on PS5 or PC find it in **Join > Public Lobbies** (or private lobbies, with your password).
+- **Direct connect:** host with **Direct Connection**, then friends join with your IP address and port 7777. Over the internet, the host forwards UDP port 7777 on their router.
+
+Tested so far: a PS5 and a PC on the same home network, each hosting and joining, over CoopNet and direct connect. Public lobbies hosted by strangers show up in the list, but the CoopNet server doesn't complete the PS5's join to them, so they stay on loading. If a friend in another house can't get into your CoopNet lobby, use direct connect.
+
+## Build and source
+
+The PS5 port lives in [ps5/](ps5): the Vulkan renderer, the window, controller, audio and keyboard layers, the launcher and mod browser, and the build, sign and deploy scripts. The build notes are in [ps5/README.md](ps5/README.md). Game-side changes are marked with `TARGET_PS5`.
+
+Building needs the PS5 payload SDK and the [PS5 Vulkan](https://github.com/mihawk-99/PS5_Vulkan) runtime. The game data comes from your own ROM when the game runs; no ROM or game assets are part of this repository.
+
+The original sm64coopdx README is in [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md).
+
+## Credits
+
+- **KongaTime** for the PS5 port and console testing.
+- **The Coop Deluxe Team and contributors** for [sm64coopdx](https://github.com/coop-deluxe/sm64coopdx), and **djoslin0** for sm64ex-coop, which it continues. The full list is in [credits.txt](credits.txt).
+- **The SM64 decompilation and sm64ex projects**, which the PC port is built on.
+- **mihawk-99 and the Mesa/RADV contributors** for the Vulkan stack that runs the renderer on PS5. [PS5 Vulkan](https://github.com/mihawk-99/PS5_Vulkan)
+- **The mods.sm64coopdx.com mod authors** whose mods the browser installs.
+- **Mbed TLS**, **CoopNet** and **libjuice** for the networking.
+
+Super Mario 64 and Mario are trademarks of Nintendo. This is an unofficial fan project, not affiliated with or endorsed by Nintendo or Sony. You need your own copy of the game: no ROM or game files are included.

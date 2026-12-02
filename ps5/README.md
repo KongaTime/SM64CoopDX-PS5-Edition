@@ -20,7 +20,7 @@ Online play works in your own CoopNet lobbies and with direct connect on UDP 777
 | `/app0/sm64-args.txt` | optional command line, e.g. `--client 192.168.1.20 7777` or `--server 7777` |
 | `/app0/sm64-env.txt` | optional `NAME=VALUE` lines; see the table below |
 | `/app0/dump.txt` | create it while the game runs and every thread's stack goes to the log (`[dump]`); symbolize with `ps5/tools/sym.sh` |
-| `/app0/shot.txt` | create it while the game runs and the next frame is saved to `/app0/shot.bmp` (half size) |
+| `/app0/shot.txt` | create it while the game runs and the next frame is saved to `/app0/shot.bmp` (1920×1080) |
 
 The env switches for `sm64-env.txt`:
 
