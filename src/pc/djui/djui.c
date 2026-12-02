@@ -134,8 +134,16 @@ void djui_init(void) {
     sDjuiInited = true;
 }
 
+#ifdef TARGET_PS5
+void ps5_launcher_create(void);
+#endif
+
 void djui_init_late(void) {
+#ifdef TARGET_PS5
+    ps5_launcher_create();   /* the PS5 launcher (ps5/src/launcher_ps5.c); PLAY opens the main menu */
+#else
     djui_panel_main_create(NULL);
+#endif
     if (configLanguage[0] == '\0') {
         gPanelLanguageOnStartup = true;
         djui_panel_language_create(NULL);

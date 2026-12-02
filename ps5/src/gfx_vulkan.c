@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -53,7 +54,7 @@ int ps5_spirv_compile(int fragment, const char* src, uint32_t** out_words, size_
     X(vkCreateGraphicsPipelines) X(vkDestroyPipeline) X(vkCreatePipelineCache) \
     X(vkCmdPipelineBarrier) X(vkCmdCopyBufferToImage) X(vkCmdBeginRendering) X(vkCmdEndRendering) \
     X(vkCmdBindPipeline) X(vkCmdBindVertexBuffers) X(vkCmdDraw) X(vkCmdSetViewport) X(vkCmdSetScissor) \
-    X(vkCmdPushConstants) X(vkCmdPushDescriptorSetKHR)
+    X(vkCmdPushConstants) X(vkCmdPushDescriptorSetKHR) X(vkCmdCopyImageToBuffer)
 
 #define DECL(n) static PFN_##n p##n;
 VK_GLOBAL(DECL) VK_INSTANCE(DECL) VK_DEVICE(DECL)
@@ -152,6 +153,7 @@ static struct {
     int nblocks;
     uint32_t dev_local_type, host_type;
     struct VkTex white;
+    bool can_shot;
 } s;
 
 static struct ShaderProgram shader_program_pool[CC_MAX_SHADERS];
@@ -928,6 +930,8 @@ static void create_swapchain(void) {
     ci.imageExtent = s.extent;
     ci.imageArrayLayers = 1;
     ci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    if (caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) ci.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;   /* screenshots */
+    s.can_shot = (ci.imageUsage & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0;
     ci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     ci.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
     ci.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
@@ -1183,12 +1187,59 @@ static void gfx_vk_start_frame(void) {
     pvkCmdSetScissor(f->cmd, 0, 1, &sc);
 }
 
+/* Screenshots for debugging: create /app0/shot.txt and the next frame is written to /app0/shot.bmp (half size). */
+#define SHOT_REQUEST "/app0/shot.txt"
+#define SHOT_FILE "/app0/shot.bmp"
+static VkBuffer s_shot_buf;
+static uint8_t *s_shot_map;
+
+static void shot_write(void) {
+    uint32_t w = s.extent.width / 2, h = s.extent.height / 2, row = (w * 3 + 3) & ~3u;
+    uint8_t *out = malloc(54 + (size_t)row * h);
+    if (!out) return;
+    memset(out, 0, 54);
+    uint32_t size = 54 + row * h;
+    out[0] = 'B'; out[1] = 'M'; memcpy(out + 2, &size, 4); out[10] = 54; out[14] = 40;
+    memcpy(out + 18, &w, 4); memcpy(out + 22, &h, 4); out[26] = 1; out[28] = 24;
+    bool bgr = s.swap_format == VK_FORMAT_B8G8R8A8_UNORM || s.swap_format == VK_FORMAT_B8G8R8A8_SRGB;
+    for (uint32_t y = 0; y < h; y++) {
+        const uint8_t *src = s_shot_map + (size_t)(y * 2) * s.extent.width * 4;
+        uint8_t *dst = out + 54 + (size_t)(h - 1 - y) * row;   /* BMP rows go bottom-up */
+        for (uint32_t x = 0; x < w; x++) {
+            const uint8_t *p = src + x * 8;
+            dst[x * 3 + 0] = bgr ? p[0] : p[2];
+            dst[x * 3 + 1] = p[1];
+            dst[x * 3 + 2] = bgr ? p[2] : p[0];
+        }
+    }
+    FILE *fp = fopen(SHOT_FILE, "wb");
+    if (fp) { fwrite(out, 1, size, fp); fclose(fp); }
+    free(out);
+    VKLOG("screenshot -> %s\n", SHOT_FILE);
+}
+
 static void gfx_vk_end_frame(void) {
     if (!s.in_frame) return;
     struct Frame *f = &s.fr[s.cur];
     pvkCmdEndRendering(f->cmd);
+    bool shot = false;
+    if (s.can_shot && s.frame_count % 30 == 0 && access(SHOT_REQUEST, F_OK) == 0) {
+        remove(SHOT_REQUEST);
+        if (!s_shot_buf) make_host_buffer((VkDeviceSize)s.extent.width * s.extent.height * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &s_shot_buf, &s_shot_map);
+        image_barrier(f->cmd, s.swap_img[s.img_index], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT);
+        VkBufferImageCopy c = { 0 };
+        c.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        c.imageSubresource.layerCount = 1;
+        c.imageExtent.width = s.extent.width; c.imageExtent.height = s.extent.height; c.imageExtent.depth = 1;
+        pvkCmdCopyImageToBuffer(f->cmd, s.swap_img[s.img_index], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, s_shot_buf, 1, &c);
+        image_barrier(f->cmd, s.swap_img[s.img_index], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                      VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0);
+        shot = true;
+    } else {
     image_barrier(f->cmd, s.swap_img[s.img_index], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                   VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0);
+    }
     VKCHECK(pvkEndCommandBuffer(f->cmd));
     VkCommandBuffer cbs[2];
     uint32_t ncb = 0;
@@ -1212,6 +1263,7 @@ static void gfx_vk_end_frame(void) {
               (tries + 1) * 3, (int)w, st_draws, st_uploads);
         fflush(stderr);
     }
+    if (shot) shot_write();
     VkPresentInfoKHR pi = { VK_STRUCTURE_TYPE_PRESENT_INFO_KHR };
     pi.waitSemaphoreCount = 1; pi.pWaitSemaphores = &s.rendered[s.img_index];
     pi.swapchainCount = 1; pi.pSwapchains = &s.swapchain; pi.pImageIndices = &s.img_index;

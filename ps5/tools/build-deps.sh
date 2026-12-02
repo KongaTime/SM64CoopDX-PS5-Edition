@@ -40,6 +40,8 @@ for l in SPIRV glslang MachineIndependent GenericCodeGen OSDependent glslang-def
   cp "$glslang/lib/lib$l.a" $p/lib/
 done
 rm -rf $p/include/glslang && cp -r "$glslang/include/glslang" $p/include/
+# mbedTLS (HTTPS for the mod browser)
+bash "$here/build-mbedtls.sh"
 # CoopNet + libjuice
 bash "$here/build-coopnet.sh"
 echo deps ok; ls -la $p/lib

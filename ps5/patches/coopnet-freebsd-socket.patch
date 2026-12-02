@@ -1,5 +1,28 @@
+diff --git a/common/client.cpp b/common/client.cpp
+index 6f375b4..53df8db 100644
+--- a/common/client.cpp
++++ b/common/client.cpp
+@@ -73,10 +73,16 @@ bool Client::Begin(std::string aHost, uint32_t aPort, std::string aName, uint64_
+ 
+     mConnection->Begin(nullptr);
+ 
++    uint64_t infoBits = SocketGetInfoBits(mConnection->mSocket);
++    uint64_t fileHash = hashFile();
++#ifdef __FreeBSD__
++    fprintf(stderr, "[coopnet] info: destId %llu, infoBits %llu (default %d), hash %llu\n",
++            (unsigned long long)aDestId, (unsigned long long)infoBits, SOCKET_DEFAULT_INFO, (unsigned long long)fileHash);
++#endif
+     MPacketInfo({
+         .destId = aDestId,
+-        .infoBits = SocketGetInfoBits(mConnection->mSocket),
+-        .hash = hashFile(),
++        .infoBits = infoBits,
++        .hash = fileHash,
+     }, { aName }).Send(*mConnection);
+ 
+     return true;
 diff --git a/common/socket.cpp b/common/socket.cpp
-index c97aab9..92950c5 100755
+index c97aab9..96ce32a 100755
 --- a/common/socket.cpp
 +++ b/common/socket.cpp
 @@ -2,7 +2,7 @@
@@ -11,7 +34,31 @@ index c97aab9..92950c5 100755
  #include <net/if_dl.h>
  
  #define SIOCGIFHWADDR SIOCGIFCONF
-@@ -196,7 +196,7 @@ uint64_t SocketGetInfoBits(int aSocket) {
+@@ -140,6 +140,13 @@ void SocketSetOptions(int aSocket) {
+     int flags = fcntl(aSocket, F_GETFL, 0);
+     SOCKET_RESET_ERROR();
+     int rc = fcntl(aSocket, F_SETFL, ((unsigned int)flags) | O_NONBLOCK);
++#ifdef __FreeBSD__
++    /* PS5: the console refuses O_NONBLOCK and FIONBIO on sockets; SO_NBIO (0x1200) works */
++    if (rc == -1) {
++        int nbio = 1;
++        rc = setsockopt(aSocket, SOL_SOCKET, 0x1200, &nbio, sizeof(nbio));
++    }
++#endif
+     if (rc == -1) {
+         LOG_ERROR("failed to set to non-blocking: %d", SOCKET_LAST_ERROR);
+     }
+@@ -163,6 +170,9 @@ void SocketLimitBuffer(int aSocket, int64_t* amount) {
+     SOCKET_RESET_ERROR();
+     int bufferLength = 0;
+     if (ioctl(aSocket, FIONREAD, &bufferLength) == -1) {
++#ifdef __FreeBSD__
++        return;   /* PS5: FIONREAD is refused (errno 13); the socket is non-blocking, so recv takes what is there */
++#endif
+         LOG_ERROR("failed to retrieve buffer size: %d", SOCKET_LAST_ERROR);
+         return;
+     }
+@@ -196,13 +206,16 @@ uint64_t SocketGetInfoBits(int aSocket) {
              if (!strcmp(ip, "0.0.0.0")) { continue; }
  
              unsigned char* hw = (unsigned char*)ifr.ifr_hwaddr.sa_data;
@@ -20,3 +67,37 @@ index c97aab9..92950c5 100755
              if (ifa->ifa_addr->sa_family != AF_LINK) { continue; }
  
              struct sockaddr_dl* sdl = (struct sockaddr_dl*)ifa->ifa_addr;
+             if (sdl->sdl_alen != 6) { continue; }
+ 
+             const unsigned char* hw = (unsigned char*)LLADDR(sdl);
++#ifdef __FreeBSD__
++            fprintf(stderr, "[coopnet] interface %s: %02x:%02x:%02x:..\n", ifa->ifa_name, hw[0], hw[1], hw[2]);
++#endif
+ #endif
+ 
+             uint64_t value = 0;
+@@ -215,6 +228,9 @@ uint64_t SocketGetInfoBits(int aSocket) {
+         freeifaddrs(ifaddr);
+     }
+ 
++#ifdef __FreeBSD__
++    else { fprintf(stderr, "[coopnet] getifaddrs failed: %d\n", errno); }
++#endif
+     info = SocketAddHash(info);
+     return info;
+ }
+diff --git a/common/utils.cpp b/common/utils.cpp
+index f2f12f2..93c8d1d 100755
+--- a/common/utils.cpp
++++ b/common/utils.cpp
+@@ -63,6 +63,10 @@ std::string getExecutablePath() {
+     if (GetModuleFileNameA(nullptr, path, MAX_PATH) != 0) {
+         return std::string(path);
+     }
++#elif defined(__FreeBSD__)
++    /* PS5: no /proc; the title's executable is /app0/eboot.bin */
++    (void)path;
++    return std::string("/app0/eboot.bin");
+ #elif defined(__linux__)
+     ssize_t len = readlink("/proc/self/exe", path, sizeof(path) - 1);
+     if (len != -1) {

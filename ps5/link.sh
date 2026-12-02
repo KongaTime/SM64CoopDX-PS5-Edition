@@ -73,7 +73,7 @@ printf '%s\n' "$@" > "$rsp"
     -Wl,--whole-archive "$radv" -Wl,--no-whole-archive "${defs[@]}" \
     -Wl,--error-limit=0 -Wl,--allow-multiple-definition "-Wl,--version-script=$map" \
     "${tobjs[@]}" @"$rsp" -o "$out" \
-    "$deps/lib/libcoopnet.a" "$deps/lib/libjuice.a" "$deps/lib/liblua53.a" "$deps/lib/libz.a" \
+    "$deps/lib/libcoopnet.a" "$deps/lib/libjuice.a" "$deps/lib/libmbedtls_all.a" "$deps/lib/liblua53.a" "$deps/lib/libz.a" \
     -Wl,--start-group "$deps/lib/libSPIRV.a" "$deps/lib/libglslang.a" "$deps/lib/libMachineIndependent.a" \
         "$deps/lib/libGenericCodeGen.a" "$deps/lib/libOSDependent.a" "$deps/lib/libglslang-default-resource-limits.a" -Wl,--end-group \
     -lSceImeDialog "$obj/stubs/libSceCommonDialog.so" -lScePad -lSceAudioOut -lSceUserService -lSceSystemService -lSceNet -lSceNetCtl -lSceVideoOut \

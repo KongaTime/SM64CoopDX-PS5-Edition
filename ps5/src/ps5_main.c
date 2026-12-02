@@ -140,9 +140,15 @@ static void net_selftest(void) {
     fprintf(stderr, "[net] self-test done\n");
 }
 
+/* libjuice (CoopNet's peer-to-peer links) logs to stdout by default; send it to the log file */
+typedef void (*juice_log_cb_t)(int level, const char *message);
+void juice_set_log_handler(juice_log_cb_t cb);
+static void juice_log(int level, const char *message) { fprintf(stderr, "[juice %d] %s\n", level, message); }
+
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     open_log();
+    juice_set_log_handler(juice_log);
     fprintf(stderr, "[ps5] sm64coopdx PS5 title starting\n");
     ps5_dump_init();
     mkdir("/app0/user", 0777);

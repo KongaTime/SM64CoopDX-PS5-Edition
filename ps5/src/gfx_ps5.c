@@ -12,6 +12,7 @@
 int sceKernelUsleep(unsigned int microseconds);
 void ime_ps5_start(void);
 void ime_ps5_poll(void);
+void ps5_launcher_poll(void);
 
 static char s_clip[WAPI_CLIPBOARD_BUFSIZ];
 
@@ -27,7 +28,7 @@ static void ps5_get_dimensions(uint32_t *w, uint32_t *h) {
     if (w) *w = ww;
     if (h) *h = hh;
 }
-static void ps5_handle_events(void) { ime_ps5_poll(); }
+static void ps5_handle_events(void) { ime_ps5_poll(); ps5_launcher_poll(); }
 static bool ps5_start_frame(void) { return true; }
 static void ps5_swap_buffers_begin(void) {}
 static void ps5_swap_buffers_end(void) {}

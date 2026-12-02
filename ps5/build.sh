@@ -42,6 +42,10 @@ if [[ -f $here/art/icon0.png ]]; then cp "$here/art/icon0.png" "$dist/sce_sys/ic
 elif [[ -f $sdk/samples/install_app/FAKE02932/icon0.png ]]; then cp "$sdk/samples/install_app/FAKE02932/icon0.png" "$dist/sce_sys/"; fi
 cp "$vulkan/runtime/libc.prx" "$dist/sce_module/libc.prx"
 for d in lang mods palettes dynos; do [[ -d $b/$d ]] && cp -r "$b/$d" "$dist/"; done
+# the launcher art, and the CA bundle the mod browser checks HTTPS certificates against
+mkdir -p "$dist/ps5"
+cp "$here/art/launcher_bg.png" "$dist/ps5/launcher_bg.png"
+cp "${CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}" "$dist/ps5/cacert.pem"
 printf '    eboot.bin %s bytes\n' "$(stat -c%s "$dist/eboot.bin")"
 
 if [[ ${1:-} == --deploy ]]; then

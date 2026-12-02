@@ -1,0 +1,38 @@
+diff --git a/src/conn_poll.c b/src/conn_poll.c
+index a8462c0..52e7371 100644
+--- a/src/conn_poll.c
++++ b/src/conn_poll.c
+@@ -218,9 +218,16 @@ int conn_poll_process(conn_registry_t *registry, pfds_record_t *pfds) {
+ 		}
+ #else
+ 		char dummy;
++#ifdef __FreeBSD__
++		/* PS5: the pipe may stay blocking (O_NONBLOCK can be refused), so read once what poll reported */
++		char drain[64];
++		(void)dummy;
++		(void)!read(interrupt_pfd->fd, drain, sizeof(drain));
++#else
+ 		while (read(interrupt_pfd->fd, &dummy, 1) > 0) {
+ 			// Ignore
+ 		}
++#endif
+ #endif
+ 	}
+ 
+diff --git a/src/udp.c b/src/udp.c
+index 993ec0f..32afbd6 100644
+--- a/src/udp.c
++++ b/src/udp.c
+@@ -84,7 +84,12 @@ static socket_t create_socket_for_addrinfo(const udp_socket_config_t *config,
+ 	setsockopt(sock, SOL_SOCKET, SO_SNDBUF, (const char *)&buffer_size, sizeof(buffer_size));
+ 
+ 	ctl_t nbio = 1;
++#ifdef __FreeBSD__
++	/* PS5: the console refuses FIONBIO (errno 13) and O_NONBLOCK on sockets; SO_NBIO (0x1200) works */
++	if (ioctlsocket(sock, FIONBIO, &nbio) && setsockopt(sock, SOL_SOCKET, 0x1200, (const char *)&nbio, sizeof(nbio))) {
++#else
+ 	if (ioctlsocket(sock, FIONBIO, &nbio)) {
++#endif
+ 		JLOG_ERROR("Setting non-blocking mode on UDP socket failed, errno=%d", sockerrno);
+ 		goto error;
+ 	}
