@@ -41,6 +41,8 @@ void mumble_init(void) {
 		hMapObject = NULL;
 		return;
 	}
+#elif defined(TARGET_PS5)
+	return; // no Mumble link on the console
 #else
 	char memname[256];
 	snprintf(memname, 256, "/MumbleLink.%d", getuid());

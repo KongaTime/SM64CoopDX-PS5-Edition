@@ -1,5 +1,8 @@
 #ifndef WINSOCK
 #include "socket_linux.h"
+#ifdef TARGET_PS5
+#include <sys/ioctl.h>
+#endif
 #include "../network.h"
 #include "pc/debuglog.h"
 
@@ -12,7 +15,14 @@ SOCKET socket_initialize(void) {
     }
 
     // set non-blocking mode
+#ifdef TARGET_PS5
+    // the console's sockets refuse fcntl(F_SETFL, O_NONBLOCK) (-1); FIONBIO, else Sony's SO_NBIO (0x1200), works
+    int nbio = 1;
+    int rc = ioctl(sock, FIONBIO, &nbio);
+    if (rc < 0) { rc = setsockopt(sock, SOL_SOCKET, 0x1200, &nbio, sizeof(nbio)); }
+#else
     int rc = fcntl(sock, F_SETFL, fcntl(sock, F_GETFL, 0) | O_NONBLOCK);
+#endif
     if (rc == (int)INVALID_SOCKET) {
         LOG_ERROR("fcntl failed with error: %d", rc);
         return INVALID_SOCKET;

@@ -1,0 +1,22 @@
+diff --git a/common/socket.cpp b/common/socket.cpp
+index c97aab9..92950c5 100755
+--- a/common/socket.cpp
++++ b/common/socket.cpp
+@@ -2,7 +2,7 @@
+ #include "libcoopnet.h"
+ #include "logging.hpp"
+ 
+-#ifdef __APPLE__
++#if defined(__APPLE__) || defined(__FreeBSD__)   /* PS5: FreeBSD, AF_LINK addresses */
+ #include <net/if_dl.h>
+ 
+ #define SIOCGIFHWADDR SIOCGIFCONF
+@@ -196,7 +196,7 @@ uint64_t SocketGetInfoBits(int aSocket) {
+             if (!strcmp(ip, "0.0.0.0")) { continue; }
+ 
+             unsigned char* hw = (unsigned char*)ifr.ifr_hwaddr.sa_data;
+-#elif defined(__APPLE__)
++#elif defined(__APPLE__) || defined(__FreeBSD__)
+             if (ifa->ifa_addr->sa_family != AF_LINK) { continue; }
+ 
+             struct sockaddr_dl* sdl = (struct sockaddr_dl*)ifa->ifa_addr;

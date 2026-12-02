@@ -366,7 +366,10 @@ const char *sys_exe_path_file(void) {
     static char path[SYS_MAX_PATH];
     if ('\0' != path[0]) { return path; }
 
-#if defined(__APPLE__)
+#if defined(TARGET_PS5)
+    snprintf(path, SYS_MAX_PATH, "/app0/eboot.bin");
+    int res = 1;
+#elif defined(__APPLE__)
     uint32_t bufsize = SYS_MAX_PATH;
     int res = _NSGetExecutablePath(path, &bufsize);
 

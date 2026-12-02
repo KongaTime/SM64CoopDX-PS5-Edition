@@ -70,6 +70,11 @@
 
 #include <SDL2/SDL.h>
 
+#ifdef TARGET_PS5
+#include "gfx_vulkan.h"
+#define main sm64_main
+#endif
+
 extern Vp gViewportFullscreen;
 
 OSMesg D_80339BEC;
@@ -231,6 +236,14 @@ static void select_graphics_backend(void) {
     if (gCLIOpts.backend != -1) { backend = gCLIOpts.backend; }
 #endif
 
+#ifdef TARGET_PS5
+    (void)backend;
+    gWindowApi = &gfx_ps5;
+    gRenderApi = &gfx_vulkan_api;
+    gAudioApi  = &audio_sdl;
+    if (!gAudioApi->init()) { gAudioApi = &audio_null; }
+    return;
+#endif
     switch (backend) {
         case GAPI_GL:
             gWindowApi = &gfx_sdl;

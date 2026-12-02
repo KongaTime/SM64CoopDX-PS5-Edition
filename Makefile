@@ -90,6 +90,16 @@ EXTRA_CFLAGS += -Wno-format-security -Wno-trigraphs -Wno-missing-braces -Wno-mis
 
 dev:; @$(MAKE) DEVELOPMENT=1
 
+# TARGET_PS5 - build for the PS5 (title PPSA99640): ps5/README.md
+TARGET_PS5 ?= 0
+ifeq ($(TARGET_PS5),1)
+  DISCORD_SDK := 0
+  # CoopNet: built for the console by ps5/tools/build-coopnet.sh (libcoopnet.a, libjuice.a in PS5_DEPS)
+  UPDATER := 0
+  PS5_SDK ?= $(HOME)/khdays-build/ps5-sdk
+  PS5_DEPS ?= $(HOME)/sm64-ps5/deps/prefix
+endif
+
 # COMPILER - selects the C compiler to use
 #   gcc - uses the GNU C Compiler
 COMPILER = gcc
@@ -477,6 +487,9 @@ ifeq ($(DISCORD_SDK),1)
 endif
 
 SRC_DIRS += src/pc/mumble
+ifeq ($(TARGET_PS5),1)
+  SRC_DIRS += ps5/src
+endif
 
 ULTRA_SRC_DIRS := lib/src lib/src/math lib/asm lib/data
 ULTRA_BIN_DIRS := lib/bin
@@ -497,6 +510,9 @@ S_FILES           := $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.s))
 ULTRA_C_FILES     := $(foreach dir,$(ULTRA_SRC_DIRS),$(wildcard $(dir)/*.c))
 GODDARD_C_FILES   := $(foreach dir,$(GODDARD_SRC_DIRS),$(wildcard $(dir)/*.c))
 ULTRA_S_FILES     := $(foreach dir,$(ULTRA_SRC_DIRS),$(wildcard $(dir)/*.s))
+ifeq ($(TARGET_PS5),1)
+  C_FILES := $(filter-out src/pc/gfx/gfx_opengl.c src/pc/gfx/gfx_sdl.c src/pc/update_checker.c,$(C_FILES))
+endif
 GENERATED_C_FILES := $(BUILD_DIR)/assets/mario_anim_data.c $(BUILD_DIR)/assets/demo_data.c
 
 #ifeq ($(TARGET_N64),0)
@@ -644,6 +660,13 @@ else
   endif
 endif
 
+ifeq ($(TARGET_PS5),1)
+  CC      := $(PS5_SDK)/bin/prospero-clang
+  CXX     := $(PS5_SDK)/bin/prospero-clang++
+  EXTRA_CFLAGS += -Wno-unused-function -Wno-unused-variable -Wno-unknown-warning-option -Wno-self-assign -Wno-unknown-pragmas -Wno-unused-result
+  EXTRA_CFLAGS += -Wno-int-conversion -Wno-incompatible-function-pointer-types -Wno-implicit-function-declaration
+endif
+
 ifeq ($(WINDOWS_BUILD),1) # fixes compilation in MXE on Linux and WSL
   CPP := cpp -P
   OBJCOPY := objcopy
@@ -753,6 +776,11 @@ ifeq ($(WINDOWS_BUILD),1)
   BACKEND_LDFLAGS += `$(SDLCONFIG) --static-libs` -lsetupapi -luser32 -limm32 -lole32 -loleaut32 -lshell32 -lshlwapi -lwinmm -lversion
 else
   BACKEND_LDFLAGS += `$(SDLCONFIG) --libs`
+endif
+
+ifeq ($(TARGET_PS5),1)
+  BACKEND_CFLAGS := -DHAVE_SDL2=1 -DTARGET_PS5=1 -DRAPI_VK=1 -DWAPI_PS5=1 -I$(PS5_DEPS)/include -I$(HOME)/pkp-ps5-build/deps/vulkan_headers/include -Ips5/src -march=znver2 -fno-omit-frame-pointer
+  BACKEND_LDFLAGS :=
 endif
 
 C_DEFINES += $(foreach d,$(DEFINES),-D$(d))
@@ -1512,7 +1540,11 @@ ifeq ($(TARGET_N64),1)
 else
   $(EXE): $(O_FILES) $(MIO0_FILES:.mio0=.o) $(ULTRA_O_FILES) $(GODDARD_O_FILES) $(BUILD_DIR)/$(RPC_LIBS) $(BUILD_DIR)/$(DISCORD_SDK_LIBS) $(BUILD_DIR)/$(COOPNET_LIBS) $(BUILD_DIR)/$(UPDATER_EXEC) $(BUILD_DIR)/$(LANG_DIR) $(BUILD_DIR)/$(MOD_DIR) $(BUILD_DIR)/$(PALETTES_DIR)
 	@$(PRINT) "$(GREEN)Linking executable: $(BLUE)$@ $(NO_COL)\n"
+ifeq ($(TARGET_PS5),1)
+	$(V)bash ps5/link.sh $@ $(O_FILES) $(ULTRA_O_FILES) $(GODDARD_O_FILES)
+else
 	$(V)$(LD) $(PROF_FLAGS) -L $(BUILD_DIR) -o $@ $(O_FILES) $(ULTRA_O_FILES) $(GODDARD_O_FILES) $(LDFLAGS)
+endif
 endif
 
 .PHONY: all clean distclean default diff test load libultra res
