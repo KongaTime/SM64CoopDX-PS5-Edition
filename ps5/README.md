@@ -1,6 +1,6 @@
 # sm64coopdx on the PS5
 
-A homebrew PS5 title, **PPSA99640** ("PS5 Edition"). It renders with Vulkan through RADV (PS5_Vulkan), presents through VK_KHR_display on VideoOut, and runs at 60 fps.
+A homebrew PS5 title, **PPSA99643** ("PS5 Edition"). It renders with Vulkan through RADV (PS5_Vulkan), presents through VK_KHR_display on VideoOut, and runs at 60 fps.
 
 It starts on a launcher with three choices:
 - **PLAY** opens the normal coop main menu.
@@ -11,7 +11,7 @@ Online play works in your own CoopNet lobbies and with direct connect on UDP 777
 
 ## Layout on the console
 
-| Path (`/app0` = `/data/homebrew/PPSA99640`) | What |
+| Path (`/app0` = `/data/homebrew/PPSA99643`) | What |
 |---|---|
 | `/app0/eboot.bin`, `sce_sys/`, `lang/`, `mods/`, `palettes/`, `dynos/` | the title, written by `build.sh --deploy` |
 | `/app0/ps5/` | `launcher_bg.png` (the launcher art, 2048×1024) and `cacert.pem` (the CA bundle used to check HTTPS) |
@@ -39,7 +39,7 @@ Build in Arch WSL with the PS5 payload SDK (`~/khdays-build/ps5-sdk`). You also 
 
 ```sh
 ps5/tools/build-deps.sh        # once: Lua, zlib, SDL2 headers, glslang, mbedTLS, CoopNet + libjuice -> ~/sm64-ps5/deps/prefix
-ps5/build.sh                   # make TARGET_PS5=1, convert + sign -> ~/sm64-ps5/dist/PPSA99640
+ps5/build.sh                   # make TARGET_PS5=1, convert + sign -> ~/sm64-ps5/dist/PPSA99643
 ps5/build.sh --deploy [ip]     # ... and upload over FTP (port 2121), eboot.bin last
 ```
 

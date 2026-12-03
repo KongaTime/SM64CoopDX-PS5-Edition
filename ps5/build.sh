@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# sm64coopdx on the PS5 (title PPSA99640): build, convert, sign, and optionally upload.
+# sm64coopdx on the PS5 (title PPSA99643): build, convert, sign, and optionally upload.
 #
-#   ps5/build.sh                 build into build/us_pc, the title folder in $SM64_DIST (default ~/sm64-ps5/dist/PPSA99640)
-#   ps5/build.sh --deploy [ip]   ... and upload it to /data/homebrew/PPSA99640 (FTP on 2121)
+#   ps5/build.sh                 build into build/us_pc, the title folder in $SM64_DIST (default ~/sm64-ps5/dist/PPSA99643)
+#   ps5/build.sh --deploy [ip]   ... and upload it to /data/homebrew/PPSA99643 (FTP on 2121)
 #
 # Needs the PS5 payload SDK (~/khdays-build/ps5-sdk), the console builds of Lua, zlib, glslang and the SDL2 headers
 # ($PS5_DEPS, default ~/sm64-ps5/deps/prefix), PS5_Vulkan (ps5-native-tool, libc.prx, RADV) and the AGC link stubs.
-# The game data comes from the player's own ROM at run time: put baserom.us.z64 in /data/homebrew/PPSA99640/user.
+# The game data comes from the player's own ROM at run time: put baserom.us.z64 in /data/homebrew/PPSA99643/user.
 set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 src=$(dirname "$here")
-tid=PPSA99640
+tid=PPSA99643
 sdk=${PS5_SDK:-$HOME/khdays-build/ps5-sdk}
 vulkan=${PS5_VULKAN_DIR:-/mnt/c/kb/PS5_Vulkan}
 tool=${PS5_NATIVE_TOOL:-$vulkan/build/host/ps5-native-tool}

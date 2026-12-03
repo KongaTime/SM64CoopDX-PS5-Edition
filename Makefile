@@ -90,7 +90,7 @@ EXTRA_CFLAGS += -Wno-format-security -Wno-trigraphs -Wno-missing-braces -Wno-mis
 
 dev:; @$(MAKE) DEVELOPMENT=1
 
-# TARGET_PS5 - build for the PS5 (title PPSA99640): ps5/README.md
+# TARGET_PS5 - build for the PS5 (title PPSA99643): ps5/README.md
 TARGET_PS5 ?= 0
 ifeq ($(TARGET_PS5),1)
   DISCORD_SDK := 0

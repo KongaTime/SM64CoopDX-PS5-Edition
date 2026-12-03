@@ -1,6 +1,6 @@
-/* sm64coopdx as a PS5 title (PPSA99640).
+/* sm64coopdx as a PS5 title (PPSA99643).
  *
- *   /app0                  the title folder (/data/homebrew/PPSA99640): eboot.bin, lang/, mods/, palettes/, dynos/
+ *   /app0                  the title folder (/data/homebrew/PPSA99643): eboot.bin, lang/, mods/, palettes/, dynos/
  *   /app0/user             the save folder (sys_user_path): sm64config.txt, saves, the ROM (baserom.us.z64), spvcache/
  *   /app0/sm64-log.txt     stderr and printf (the previous run's is sm64-log.prev.txt)
  *   /app0/sm64-args.txt    optional command line, e.g. "--client 192.168.1.20 7777" or "--server 7777"

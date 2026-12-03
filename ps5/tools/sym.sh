@@ -6,7 +6,7 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 elf=$here/../../build/us_pc/sm64coopdx
 host=${PS5_HOST:-192.168.1.192}
-if [[ $# -gt 0 ]]; then log=$(cat "$1"); else log=$(curl -s -u anonymous: "ftp://$host:2121/data/homebrew/PPSA99640/sm64-log.txt"); fi
+if [[ $# -gt 0 ]]; then log=$(cat "$1"); else log=$(curl -s -u anonymous: "ftp://$host:2121/data/homebrew/PPSA99643/sm64-log.txt"); fi
 grep '^\[dump\] thread' <<<"$log" | while IFS= read -r line; do
     echo "== ${line%%:*}"
     for off in $(grep -o '+[0-9a-f]*' <<<"${line#*:}"); do

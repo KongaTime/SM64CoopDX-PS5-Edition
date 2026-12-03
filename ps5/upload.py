@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mirror the title folder to the console over FTP (ftpsrv on 2121): ps5/upload.py DIST HOST TITLE_ID.
 
-Files whose size already matches are skipped; eboot.bin goes last (a title cannot start before it is complete, and a
+Files whose size already matches are skipped (not sce_sys/); eboot.bin goes last (a title cannot start before it is complete, and a
 running title's eboot.bin cannot be replaced). The console's user/ folder (saves, ROM, shader cache) is never touched."""
 import ftplib
 import os
@@ -44,7 +44,8 @@ sent = skipped = 0
 for r in files:
     local = os.path.join(dist, r)
     size = os.path.getsize(local)
-    if r != "eboot.bin" and remote_size(f"{root}/{r}") == size:
+    # eboot.bin and the title metadata always go: an edited param.json often keeps its size (a changed title ID)
+    if r != "eboot.bin" and not r.startswith("sce_sys/") and remote_size(f"{root}/{r}") == size:
         skipped += 1
         continue
     with open(local, "rb") as f:
