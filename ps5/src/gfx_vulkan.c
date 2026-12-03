@@ -1269,6 +1269,15 @@ static void gfx_vk_end_frame(void) {
     pi.swapchainCount = 1; pi.pSwapchains = &s.swapchain; pi.pImageIndices = &s.img_index;
     VkResult r = pvkQueuePresentKHR(s.queue, &pi);
     if (r != VK_SUCCESS && r != VK_SUBOPTIMAL_KHR) VKLOG("present: %d\n", (int)r);
+    /* With a launch backdrop (sce_sys/pic1.dds) the system keeps showing it over the title until the title says it is
+     * ready: once a few frames are on screen, hide it. */
+    static bool s_splash_hidden;
+    if (!s_splash_hidden && s.frame_count >= 2) {
+        extern int sceSystemServiceHideSplashScreen(void);
+        int hr = sceSystemServiceHideSplashScreen();
+        VKLOG("launch splash hidden (0x%08x)\n", (unsigned)hr);
+        s_splash_hidden = true;
+    }
     s.cur = (s.cur + 1) % FRAMES;
     /* The next slot's staging ring may already hold uploads made between frames. Those went through at once. */
 }

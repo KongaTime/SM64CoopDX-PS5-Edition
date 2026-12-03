@@ -40,6 +40,12 @@ echo "==> [3/4] title folder ($dist)"
 cp "$here/param.json" "$dist/sce_sys/param.json"
 if [[ -f $here/art/icon0.png ]]; then cp "$here/art/icon0.png" "$dist/sce_sys/icon0.png"
 elif [[ -f $sdk/samples/install_app/FAKE02932/icon0.png ]]; then cp "$sdk/samples/install_app/FAKE02932/icon0.png" "$dist/sce_sys/"; fi
+# the home-screen backdrop: 3840x2160 BC7 DDS (ps5/art/pic0.dds, made by ps5/tools/make-backdrop.py), shown when the
+# title is selected (pic0) and while it starts (pic1)
+if [[ -f $here/art/pic0.dds ]]; then
+    cp "$here/art/pic0.dds" "$dist/sce_sys/pic0.dds"
+    cp "$here/art/pic0.dds" "$dist/sce_sys/pic1.dds"
+fi
 cp "$vulkan/runtime/libc.prx" "$dist/sce_module/libc.prx"
 for d in lang mods palettes dynos; do [[ -d $b/$d ]] && cp -r "$b/$d" "$dist/"; done
 # the launcher art, and the CA bundle the mod browser checks HTTPS certificates against
