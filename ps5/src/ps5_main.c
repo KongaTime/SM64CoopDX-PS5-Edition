@@ -145,6 +145,18 @@ typedef void (*juice_log_cb_t)(int level, const char *message);
 void juice_set_log_handler(juice_log_cb_t cb);
 static void juice_log(int level, const char *message) { fprintf(stderr, "[juice %d] %s\n", level, message); }
 
+/* Closing the title: the system shell ends it (sceSystemServiceLoadExec("exit")), as the PS5 RetroArch port does;
+ * a title's own exit() raises SIGSYS. The shell does it asynchronously, so this waits. */
+int sceSystemServiceLoadExec(const char *path, char *const argv[]);
+void ps5_quit(void) {
+    fprintf(stderr, "[ps5] quitting to the home screen\n");
+    fflush(NULL);
+    int rc = sceSystemServiceLoadExec("exit", NULL);
+    fprintf(stderr, "[ps5] sceSystemServiceLoadExec(exit) -> 0x%08x\n", (unsigned)rc);
+    fflush(stderr);
+    if (rc >= 0) for (;;) sceKernelUsleep(100000);
+}
+
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     open_log();

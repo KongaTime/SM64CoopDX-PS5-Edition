@@ -10,9 +10,9 @@ Play **Super Mario 64 Coop Deluxe** on a homebrew-enabled PS5. This is [sm64coop
   <img src="docs/ps5/launcher.jpg" alt="The SM64CoopDX PS5 Edition launcher" width="720">
 </p>
 
-## Install V1.0
+## Install V1.1
 
-1. Download `SM64CoopDX.PS5.Edition.V1.0.zip` from [GitHub Releases](https://github.com/KongaTime/SM64CoopDX-PS5-Edition/releases/tag/v1.0).
+1. Download `SM64CoopDX.PS5.Edition.V1.1.zip` from [GitHub Releases](https://github.com/KongaTime/SM64CoopDX-PS5-Edition/releases/tag/v1.1). To update from V1.0, extract it over your existing `PPSA99640` folder; your `user/` folder is kept.
 2. Extract the `PPSA99640` folder to `/data/homebrew/` on a PS5 set up to run homebrew. Register the title with ShadowMount+.
 3. Put your Super Mario 64 ROM in `PPSA99640/user/`.
 4. Open **SM64CoopDX** on the PS5 and choose **PLAY**.

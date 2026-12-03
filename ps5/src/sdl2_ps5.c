@@ -95,6 +95,10 @@ static struct {
     pthread_t thread;
 } s_a = { .port = -1, .mu = PTHREAD_MUTEX_INITIALIZER };
 
+/* Mod audio (custom character voices and sounds, smlua_audio_utils.c) is a miniaudio engine with no device of its own;
+ * the audio thread mixes it into every grain. */
+void (*gPs5ModAudioMix)(int16_t *stereo, unsigned frames);
+
 static unsigned a_fill(void) { return (s_a.head + A_RING - s_a.tail) % A_RING; }
 
 static void *a_run(void *arg) {
@@ -112,6 +116,7 @@ static void *a_run(void *arg) {
         }
         pthread_mutex_unlock(&s_a.mu);
         if (n < A_GRAIN) memset(grain + n * 2, 0, (A_GRAIN - n) * 2 * sizeof(int16_t));
+        if (gPs5ModAudioMix) gPs5ModAudioMix(grain, A_GRAIN);
         sceAudioOutOutput(s_a.port, grain);   /* blocks until the device takes the grain */
     }
     return NULL;
@@ -234,18 +239,39 @@ static struct {
     uint64_t rumble_end;
 } s_p = { .handle = -1 };
 
+/* The controller of the user who started the game, else of any signed-in user. Tried again about once a second
+ * until one opens: a DualSense switched on (or a user signed in) after the game started is picked up then. */
+struct UserIdList { int32_t user[4]; };
+int sceUserServiceGetLoginUserIdList(struct UserIdList *list);
+
+static int pad_try_user(int32_t user) {
+    if (user <= 0 || user == -1) return -1;
+    int h = scePadOpen(user, 0, 0, NULL);
+    if (h < 0) h = scePadGetHandle(user, 0, 0);
+    return h;
+}
+
 static void pad_open(void) {
-    if (s_p.handle >= 0 || s_p.tried) return;
-    s_p.tried = 1;
-    (void)sceUserServiceInitialize(NULL);
-    int32_t user = 0;
-    if (sceUserServiceGetInitialUser(&user) < 0 || scePadInit() < 0) { set_err("no PS5 controller service"); return; }
-    for (int i = 0; i < 10 && s_p.handle < 0; i++) {
-        s_p.handle = scePadOpen(user, 0, 0, NULL);
-        if (s_p.handle < 0) sceKernelUsleep(100000);
+    if (s_p.handle >= 0) return;
+    static uint64_t next_try;
+    uint64_t now = now_ns();
+    if (now < next_try) return;
+    next_try = now + 1000000000ull;
+    static int inited;
+    if (!inited) {
+        (void)sceUserServiceInitialize(NULL);
+        if (scePadInit() < 0) { set_err("no PS5 controller service"); return; }
+        inited = 1;
     }
-    if (s_p.handle < 0) s_p.handle = scePadGetHandle(user, 0, 0);
-    if (s_p.handle < 0) { set_err("no controller for the PS5 user"); return; }
+    int32_t user = 0;
+    if (sceUserServiceGetInitialUser(&user) >= 0) s_p.handle = pad_try_user(user);
+    if (s_p.handle < 0) {
+        struct UserIdList list;
+        memset(&list, 0xff, sizeof list);
+        if (sceUserServiceGetLoginUserIdList(&list) >= 0)
+            for (int i = 0; i < 4 && s_p.handle < 0; i++) { user = list.user[i]; s_p.handle = pad_try_user(user); }
+    }
+    if (s_p.handle < 0) { if (!s_p.tried) fprintf(stderr, "[ps5] pad: no controller yet, will keep trying\n"); s_p.tried = 1; set_err("no controller for the PS5 user"); return; }
     (void)scePadSetVibrationMode(s_p.handle, 2);
     memset(&s_p.last, 0, sizeof s_p.last);
     s_p.last.lx = s_p.last.ly = s_p.last.rx = s_p.last.ry = 128;
@@ -259,8 +285,8 @@ static void pad_rumble(uint8_t low, uint8_t high) {
 }
 
 int SDL_NumJoysticks(void) { pad_open(); return s_p.handle >= 0 ? 1 : 0; }
-const char *SDL_JoystickNameForIndex(int i) { return i == 0 ? "DualSense" : NULL; }
-SDL_bool SDL_IsGameController(int i) { pad_open(); return (i == 0 && s_p.handle >= 0) ? SDL_TRUE : SDL_FALSE; }
+const char *SDL_JoystickNameForIndex(int i) { (void)i; return "DualSense"; }
+SDL_bool SDL_IsGameController(int i) { (void)i; pad_open(); return s_p.handle >= 0 ? SDL_TRUE : SDL_FALSE; }   /* any gamepad number: the DualSense */
 SDL_GameController *SDL_GameControllerOpen(int i) { return SDL_IsGameController(i) ? &s_p.gc : NULL; }
 void SDL_GameControllerClose(SDL_GameController *g) { (void)g; }
 SDL_bool SDL_GameControllerGetAttached(SDL_GameController *g) { return (g && s_p.handle >= 0) ? SDL_TRUE : SDL_FALSE; }

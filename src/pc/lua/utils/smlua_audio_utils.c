@@ -189,10 +189,39 @@ static ma_engine sModAudioEngine;
 static struct DynamicPool *sModAudioPool;
 static bool sModAudioShuttingDown = false;
 
+#ifdef TARGET_PS5
+/* The console has no device miniaudio can open: the engine runs without one, and the PS5 audio thread
+ * (ps5/src/sdl2_ps5.c) mixes its output into the game's 48 kHz stereo stream. */
+extern void (*gPs5ModAudioMix)(s16 *stereo, unsigned frames);
+static void ps5_mod_audio_mix(s16 *out, unsigned frames) {
+    float buf[512 * 2];
+    while (frames) {
+        unsigned n = frames > 512 ? 512 : frames;
+        ma_uint64 got = 0;
+        if (ma_engine_read_pcm_frames(&sModAudioEngine, buf, n, &got) != MA_SUCCESS || got == 0) return;
+        for (unsigned i = 0; i < got * 2; i++) {
+            float v = (float)out[i] + buf[i] * 32767.0f;
+            out[i] = (s16)(v > 32767.0f ? 32767.0f : v < -32768.0f ? -32768.0f : v);
+        }
+        out += got * 2;
+        frames -= (unsigned)got;
+    }
+}
+#endif
+
 static void smlua_audio_custom_init(void) {
     sModAudioPool = dynamic_pool_init();
 
+#ifdef TARGET_PS5
+    ma_engine_config config = ma_engine_config_init();
+    config.noDevice = MA_TRUE;
+    config.channels = 2;
+    config.sampleRate = 48000;
+    ma_result result = ma_engine_init(&config, &sModAudioEngine);
+    if (result == MA_SUCCESS) { gPs5ModAudioMix = ps5_mod_audio_mix; }
+#else
     ma_result result = ma_engine_init(NULL, &sModAudioEngine);
+#endif
     if (result != MA_SUCCESS) {
         LOG_ERROR("failed to init Miniaudio: %d", result);
     }

@@ -474,8 +474,19 @@ void game_deinit(void) {
     gGameInited = false;
 }
 
+#ifdef TARGET_PS5
+void ps5_quit(void);
+#endif
+
 void game_exit(void) {
     LOG_INFO("exiting cleanly");
+#ifdef TARGET_PS5
+    /* exit() raises SIGSYS for a PS5 title (a crash report instead of the home screen): save, leave the session,
+     * and ask the system to close the title (ps5_main.c) */
+    if (gGameInited) { configfile_save(configfile_name()); }
+    network_shutdown(true, true, false, false);
+    ps5_quit();
+#endif
     game_deinit();
     exit(0);
 }
